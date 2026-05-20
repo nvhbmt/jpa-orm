@@ -1,0 +1,2702 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JPA Relationships Cheatsheet</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            line-height: 1.6;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            position: sticky;
+            top: 0;
+            width: 260px;
+            min-width: 260px;
+            height: 100vh;
+            background: #1e293b;
+            border-right: 1px solid #334155;
+            overflow-y: auto;
+            padding: 1.5rem 0;
+            flex-shrink: 0;
+        }
+
+        .sidebar-title {
+            padding: 0 1.25rem 1rem;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #60a5fa;
+            border-bottom: 1px solid #334155;
+            margin-bottom: 0.75rem;
+        }
+
+        .sidebar-section {
+            padding: 0.5rem 1.25rem 0.25rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .sidebar a {
+            display: block;
+            padding: 0.4rem 1.25rem;
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 0.8rem;
+            border-left: 3px solid transparent;
+            transition: all 0.15s;
+        }
+
+        .sidebar a:hover {
+            color: #e2e8f0;
+            background: #0f172a;
+            border-left-color: #60a5fa;
+        }
+
+        .container {
+            flex: 1;
+            padding: 2rem;
+            min-width: 0;
+            overflow-x: auto;
+        }
+
+        @media (max-width: 900px) {
+            body {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                position: relative;
+                width: 100%;
+                min-width: 100%;
+                height: auto;
+                max-height: 50vh;
+                border-right: none;
+                border-bottom: 1px solid #334155;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #94a3b8;
+            margin-bottom: 3rem;
+            font-size: 1.1rem;
+        }
+
+        .golden-rule {
+            background: linear-gradient(135deg, #1e293b, #334155);
+            border: 2px solid #f59e0b;
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 3rem;
+            text-align: center;
+        }
+
+        .golden-rule h2 {
+            color: #f59e0b;
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+        }
+
+        .golden-rule .rules {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .golden-rule .rule-item {
+            background: #0f172a;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.9rem;
+        }
+
+        .golden-rule .rule-item .highlight {
+            color: #60a5fa;
+            font-weight: bold;
+        }
+
+        .golden-rule .rule-item .result {
+            color: #34d399;
+        }
+
+        section {
+            margin-bottom: 3rem;
+        }
+
+        section>h2 {
+            font-size: 1.5rem;
+            color: #60a5fa;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #1e293b;
+        }
+
+        .relationship-card {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid #334155;
+            transition: border-color 0.2s;
+            overflow: hidden;
+        }
+
+        .relationship-card:hover {
+            border-color: #60a5fa;
+        }
+
+        .relationship-card h3 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-blue {
+            background: #1d4ed8;
+            color: #bfdbfe;
+        }
+
+        .badge-purple {
+            background: #6d28d9;
+            color: #ddd6fe;
+        }
+
+        .badge-green {
+            background: #047857;
+            color: #a7f3d0;
+        }
+
+        .badge-amber {
+            background: #92400e;
+            color: #fde68a;
+        }
+
+        .badge-red {
+            background: #991b1b;
+            color: #fecaca;
+        }
+
+        .badge-teal {
+            background: #115e59;
+            color: #99f6e4;
+        }
+
+        .sides-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .sides-grid.single {
+            grid-template-columns: 1fr;
+        }
+
+        @media (max-width: 1100px) {
+            .sides-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .side {
+            background: #0f172a;
+            border-radius: 8px;
+            padding: 1.25rem;
+            border: 1px solid #334155;
+        }
+
+        .side-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .side-header.owner {
+            color: #34d399;
+        }
+
+        .side-header.inverse {
+            color: #fb923c;
+        }
+
+        .side-header.embeddable {
+            color: #a78bfa;
+        }
+
+        .side-label {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-bottom: 0.5rem;
+        }
+
+        pre {
+            background: #020617;
+            border-radius: 6px;
+            padding: 1rem;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.82rem;
+            line-height: 1.7;
+            border: 1px solid #1e293b;
+            max-width: 100%;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+        }
+
+        .kw {
+            color: #c084fc;
+        }
+
+        .ann {
+            color: #60a5fa;
+        }
+
+        .type {
+            color: #34d399;
+        }
+
+        .str {
+            color: #fbbf24;
+        }
+
+        .comment {
+            color: #64748b;
+        }
+
+        .field {
+            color: #e2e8f0;
+        }
+
+        .annotation-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            display: block;
+            overflow-x: auto;
+        }
+
+        .annotation-table th {
+            background: #334155;
+            padding: 0.75rem 1rem;
+            text-align: left;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .annotation-table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #1e293b;
+            font-size: 0.9rem;
+        }
+
+        .annotation-table tr:hover td {
+            background: #1e293b;
+        }
+
+        .annotation-table code {
+            color: #60a5fa;
+            background: #0f172a;
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.82rem;
+        }
+
+        .quick-memory {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 2rem;
+            border: 1px solid #334155;
+        }
+
+        .quick-memory pre {
+            background: #020617;
+            font-size: 0.85rem;
+        }
+
+        .diagram {
+            padding: 1.5rem;
+            background: #020617;
+            border-radius: 8px;
+            border: 1px solid #1e293b;
+            margin-bottom: 1.5rem;
+            overflow-x: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .class-box {
+            border: 2px solid #475569;
+            border-radius: 6px;
+            min-width: 180px;
+            max-width: 250px;
+            flex: 1 1 180px;
+            background: #0f172a;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.78rem;
+        }
+
+        .class-box.owner {
+            border-color: #34d399;
+        }
+
+        .class-box.inverse {
+            border-color: #fb923c;
+        }
+
+        .class-box.embeddable {
+            border-color: #a78bfa;
+        }
+
+        .class-box.join-table {
+            border-color: #f59e0b;
+            border-style: dashed;
+        }
+
+        .class-box.abstract {
+            border-color: #60a5fa;
+            border-style: dashed;
+        }
+
+        .class-box-header {
+            padding: 0.5rem 0.75rem;
+            font-weight: bold;
+            text-align: center;
+            border-bottom: 1px solid #334155;
+        }
+
+        .class-box.owner .class-box-header {
+            color: #34d399;
+            background: #052e16;
+        }
+
+        .class-box.inverse .class-box-header {
+            color: #fb923c;
+            background: #431407;
+        }
+
+        .class-box.embeddable .class-box-header {
+            color: #a78bfa;
+            background: #2e1065;
+        }
+
+        .class-box.join-table .class-box-header {
+            color: #f59e0b;
+            background: #451a03;
+        }
+
+        .class-box.abstract .class-box-header {
+            color: #60a5fa;
+            background: #172554;
+        }
+
+        .class-box-fields {
+            padding: 0.5rem 0.75rem;
+            border-bottom: 1px solid #334155;
+        }
+
+        .class-box-fields div {
+            color: #e2e8f0;
+            padding: 0.1rem 0;
+        }
+
+        .class-box-annotations {
+            padding: 0.5rem 0.75rem;
+        }
+
+        .class-box-annotations div {
+            color: #60a5fa;
+            padding: 0.1rem 0;
+        }
+
+        .rel-connector {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.5rem;
+        }
+
+        .rel-line {
+            width: 60px;
+            height: 2px;
+            background: #f59e0b;
+            position: relative;
+        }
+
+        .rel-line::after {
+            content: '▶';
+            position: absolute;
+            right: -8px;
+            top: -8px;
+            color: #f59e0b;
+            font-size: 0.7rem;
+        }
+
+        .rel-label {
+            color: #f59e0b;
+            font-weight: bold;
+            font-size: 0.75rem;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+        }
+
+        .rel-note {
+            color: #64748b;
+            font-size: 0.7rem;
+            font-style: italic;
+        }
+
+        .diagram-footer {
+            width: 100%;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.75rem;
+            margin-top: 0.5rem;
+            font-style: italic;
+        }
+
+        .diagram-vertical {
+            flex-direction: column;
+        }
+
+        .rel-connector.vertical .rel-line {
+            width: 2px;
+            height: 40px;
+        }
+
+        .rel-connector.vertical .rel-line::after {
+            right: -6px;
+            top: auto;
+            bottom: -8px;
+        }
+
+        .children-row {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .children-row .class-box {
+            min-width: 140px;
+            max-width: 200px;
+            flex: 1 1 140px;
+        }
+
+        .db-diagram {
+            padding: 1.5rem;
+            background: #020617;
+            border-radius: 8px;
+            border: 1px solid #1e293b;
+            margin-bottom: 1.5rem;
+            overflow-x: auto;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .db-diagram-label {
+            width: 100%;
+            text-align: center;
+            color: #f59e0b;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+        }
+
+        .db-table {
+            border: 1px solid #475569;
+            border-radius: 4px;
+            min-width: 140px;
+            max-width: 220px;
+            flex: 1 1 140px;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.75rem;
+            background: #0f172a;
+        }
+
+        .db-table-name {
+            padding: 0.4rem 0.6rem;
+            font-weight: bold;
+            text-align: center;
+            background: #1e293b;
+            border-bottom: 1px solid #475569;
+            color: #f59e0b;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .db-table-cols {
+            padding: 0.4rem 0.6rem;
+        }
+
+        .db-table-cols div {
+            padding: 0.15rem 0;
+            color: #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .db-col-name {
+            color: #e2e8f0;
+        }
+
+        .db-col-type {
+            color: #64748b;
+            font-size: 0.7rem;
+        }
+
+        .db-col-pk {
+            color: #f59e0b;
+            font-weight: bold;
+        }
+
+        .db-col-fk {
+            color: #60a5fa;
+        }
+
+        .db-connector {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            padding: 0.5rem 0;
+            align-self: center;
+        }
+
+        .db-connector-line {
+            width: 40px;
+            height: 2px;
+            background: #475569;
+        }
+
+        .db-connector-label {
+            color: #64748b;
+            font-size: 0.7rem;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+        }
+
+        .db-diagram-footer {
+            width: 100%;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.72rem;
+            margin-top: 0.25rem;
+            font-style: italic;
+        }
+
+        .diagram .cls-name {
+            color: #60a5fa;
+            font-weight: bold;
+        }
+
+        .diagram .cls-border {
+            color: #475569;
+        }
+
+        .diagram .cls-field {
+            color: #e2e8f0;
+        }
+
+        .diagram .cls-ann {
+            color: #a78bfa;
+        }
+
+        .diagram .cls-rel {
+            color: #f59e0b;
+            font-weight: bold;
+        }
+
+        .diagram .cls-label {
+            color: #34d399;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .sides-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .golden-rule .rules {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-title">JPA Cheatsheet</div>
+        <div class="sidebar-section">Cơ bản</div>
+        <a href="#many-to-one">N:1 / 1:N — ManyToOne + OneToMany</a>
+        <a href="#one-to-one">1:1 — OneToOne</a>
+        <a href="#many-to-many">N:N — ManyToMany</a>
+        <a href="#element-collection-string">ElementCollection (String)</a>
+        <a href="#element-collection-embeddable">ElementCollection (Embeddable)</a>
+        <div class="sidebar-section">Nâng cao</div>
+        <a href="#unidirectional">Unidirectional @OneToMany</a>
+        <a href="#many-to-many-extra">N:N + Extra Columns</a>
+        <a href="#embedded">@Embedded (cùng bảng)</a>
+        <a href="#embedded-id">@EmbeddedId (Composite Key)</a>
+        <a href="#maps-id">@MapsId (Shared PK)</a>
+        <a href="#self-referencing">Self-Referencing</a>
+        <a href="#inheritance">Inheritance Mapping</a>
+        <div class="sidebar-section">Tham khảo</div>
+        <a href="#inheritance-compare">So sánh Inheritance Strategy</a>
+        <a href="#annotation-table">Bảng nhớ nhanh Annotation</a>
+        <a href="#quick-memory">Câu nhớ nhanh</a>
+        <a href="#type-mapping">Mapping Date/Time & Types</a>
+    </nav>
+    <div class="container">
+        <h1>JPA Relationships Cheatsheet</h1>
+        <p class="subtitle">Tổng hợp kiến thức quan hệ JPA &mdash; Owner side, Inverse side &amp; ElementCollection</p>
+
+        <div class="golden-rule">
+            <h2>Quy Tắc Vàng</h2>
+            <div class="rules">
+                <div class="rule-item">
+                    <span class="highlight">@JoinColumn</span> hoặc <span class="highlight">@JoinTable</span> = <span
+                        class="result">Bên chính (Owner)</span>
+                </div>
+                <div class="rule-item">
+                    <span class="highlight">mappedBy</span> = <span class="result">Bên phụ (Inverse)</span>
+                </div>
+                <div class="rule-item">
+                    <span class="highlight">@ElementCollection</span> = <span class="result">Không có bên phụ
+                        entity</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Relationship Cards -->
+        <section>
+            <h2>Các Loại Quan Hệ</h2>
+
+            <!-- N-1 / 1-N -->
+            <div class="relationship-card" id="many-to-one">
+                <h3>
+                    <span class="badge badge-blue">N : 1</span>
+                    <span class="badge badge-blue">1 : N</span>
+                    ManyToOne + OneToMany
+                </h3>
+                <div class="diagram">
+                    <div class="class-box owner">
+                        <div class="class-box-header">Appointment</div>
+                        <div class="class-box-fields">
+                            <div>id: Long</div>
+                            <div>doctor: Doctor</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>@ManyToOne</div>
+                            <div>@JoinColumn(doctor_id)</div>
+                        </div>
+                    </div>
+                    <div class="rel-connector">
+                        <div class="rel-label">N : 1</div>
+                        <div class="rel-line"></div>
+                        <div class="rel-note">FK: doctor_id</div>
+                    </div>
+                    <div class="class-box inverse">
+                        <div class="class-box-header">Doctor</div>
+                        <div class="class-box-fields">
+                            <div>id: Long</div>
+                            <div>appointments: List</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>@OneToMany</div>
+                            <div>(mappedBy="doctor")</div>
+                        </div>
+                    </div>
+                    <div class="diagram-footer">Owner (có @JoinColumn) → Inverse (có mappedBy)</div>
+                </div>
+                <div class="db-diagram">
+                    <div class="db-diagram-label">DATABASE SCHEMA</div>
+                    <div class="db-table">
+                        <div class="db-table-name">appointment</div>
+                        <div class="db-table-cols">
+                            <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                            <div><span class="db-col-fk">doctor_id</span> <span class="db-col-type">BIGINT FK</span>
+                            </div>
+                            <div><span class="db-col-name">...</span></div>
+                        </div>
+                    </div>
+                    <div class="db-connector">
+                        <div class="db-connector-label">N : 1</div>
+                        <div class="db-connector-line"></div>
+                    </div>
+                    <div class="db-table">
+                        <div class="db-table-name">doctor</div>
+                        <div class="db-table-cols">
+                            <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                            <div><span class="db-col-name">name</span> <span class="db-col-type">VARCHAR</span></div>
+                            <div><span class="db-col-name">...</span></div>
+                        </div>
+                    </div>
+                    <div class="db-diagram-footer">appointment.doctor_id → doctor.id</div>
+                </div>
+                <div class="sides-grid">
+                    <div class="side">
+                        <div class="side-header owner">&#9679; Bên chính (Owner) &mdash; Bên nhiều</div>
+                        <div class="side-label">Ví dụ: Appointment &mdash; có khóa ngoại doctor_id</div>
+                        <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">Appointment</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="ann">@ManyToOne</span>(fetch = FetchType.LAZY)
+    <span class="ann">@JoinColumn</span>(name = <span class="str">"doctor_id"</span>)
+    <span class="kw">private</span> <span class="type">Doctor</span> <span class="field">doctor</span>;
+}</pre>
+                    </div>
+                    <div class="side">
+                        <div class="side-header inverse">&#9675; Bên phụ (Inverse) &mdash; Bên một</div>
+                        <div class="side-label">Ví dụ: Doctor &mdash; dùng mappedBy</div>
+                        <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">Doctor</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="ann">@OneToMany</span>(mappedBy = <span class="str">"doctor"</span>)
+    <span class="kw">private</span> <span class="type">List&lt;Appointment&gt;</span> <span class="field">appointments</span> = <span class="kw">new</span> ArrayList&lt;&gt;();
+}</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1-1 -->
+            <div class="relationship-card" id="one-to-one">
+                <h3>
+                    <span class="badge badge-purple">1 : 1</span>
+                    OneToOne
+                </h3>
+                <div class="diagram">
+                    <div class="class-box owner">
+                        <div class="class-box-header">User</div>
+                        <div class="class-box-fields">
+                            <div>id: Long</div>
+                            <div>profile: UserProfile</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>@OneToOne</div>
+                            <div>@JoinColumn(profile_id)</div>
+                        </div>
+                    </div>
+                    <div class="rel-connector">
+                        <div class="rel-label">1 : 1</div>
+                        <div class="rel-line"></div>
+                        <div class="rel-note">FK: profile_id</div>
+                    </div>
+                    <div class="class-box inverse">
+                        <div class="class-box-header">UserProfile</div>
+                        <div class="class-box-fields">
+                            <div>id: Long</div>
+                            <div>user: User</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>@OneToOne</div>
+                            <div>(mappedBy="profile")</div>
+                        </div>
+                    </div>
+                    <div class="diagram-footer">Owner (có @JoinColumn) → Inverse (có mappedBy)</div>
+                </div>
+                <div class="db-diagram">
+                    <div class="db-diagram-label">DATABASE SCHEMA</div>
+                    <div class="db-table">
+                        <div class="db-table-name">user</div>
+                        <div class="db-table-cols">
+                            <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                            <div><span class="db-col-fk">profile_id</span> <span class="db-col-type">BIGINT FK
+                                    UNIQUE</span></div>
+                            <div><span class="db-col-name">...</span></div>
+                        </div>
+                    </div>
+                    <div class="db-connector">
+                        <div class="db-connector-label">1 : 1</div>
+                        <div class="db-connector-line"></div>
+                    </div>
+                    <div class="db-table">
+                        <div class="db-table-name">user_profile</div>
+                        <div class="db-table-cols">
+                            <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                            <div><span class="db-col-name">bio</span> <span class="db-col-type">VARCHAR</span></div>
+                            <div><span class="db-col-name">...</span></div>
+                        </div>
+                    </div>
+                    <div class="db-diagram-footer">user.profile_id → user_profile.id (UNIQUE constraint đảm bảo 1:1)
+                    </div>
+                </div>
+                <div class="sides-grid">
+                    <div class="side">
+                        <div class="side-header owner">&#9679; Bên chính (Owner) &mdash; Bên có khóa ngoại</div>
+                        <div class="side-label">Ví dụ: User &mdash; có khóa ngoại profile_id</div>
+                        <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">User</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="ann">@OneToOne</span>(fetch = FetchType.LAZY)
+    <span class="ann">@JoinColumn</span>(name = <span class="str">"profile_id"</span>)
+    <span class="kw">private</span> <span class="type">UserProfile</span> <span class="field">profile</span>;
+}</pre>
+                    </div>
+                    <div class="side">
+                        <div class="side-header inverse">&#9675; Bên phụ (Inverse)</div>
+                        <div class="side-label">Ví dụ: UserProfile &mdash; dùng mappedBy</div>
+                        <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">UserProfile</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="ann">@OneToOne</span>(mappedBy = <span class="str">"profile"</span>)
+    <span class="kw">private</span> <span class="type">User</span> <span class="field">user</span>;
+}</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- N-N -->
+            <div class="relationship-card" id="many-to-many">
+                <h3>
+                    <span class="badge badge-green">N : N</span>
+                    ManyToMany
+                </h3>
+                <div class="diagram">
+                    <div class="class-box owner">
+                        <div class="class-box-header">Student</div>
+                        <div class="class-box-fields">
+                            <div>id: Long</div>
+                            <div>courses: List&lt;Course&gt;</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>@ManyToMany</div>
+                            <div>@JoinTable</div>
+                        </div>
+                    </div>
+                    <div class="rel-connector">
+                        <div class="rel-label">N : N</div>
+                        <div class="rel-line"></div>
+                    </div>
+                    <div class="class-box join-table">
+                        <div class="class-box-header">student_course</div>
+                        <div class="class-box-fields">
+                            <div>student_id (FK)</div>
+                            <div>course_id (FK)</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>Join Table</div>
+                        </div>
+                    </div>
+                    <div class="rel-connector">
+                        <div class="rel-label">N : N</div>
+                        <div class="rel-line"></div>
+                    </div>
+                    <div class="class-box inverse">
+                        <div class="class-box-header">Course</div>
+                        <div class="class-box-fields">
+                            <div>id: Long</div>
+                            <div>students: List&lt;Student&gt;</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>@ManyToMany</div>
+                            <div>(mappedBy="courses")</div>
+                        </div>
+                    </div>
+                    <div class="diagram-footer">Owner (@JoinTable) → Join Table → Inverse (mappedBy)</div>
+                </div>
+                <div class="db-diagram">
+                    <div class="db-diagram-label">DATABASE SCHEMA</div>
+                    <div class="db-table">
+                        <div class="db-table-name">student</div>
+                        <div class="db-table-cols">
+                            <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                            <div><span class="db-col-name">name</span> <span class="db-col-type">VARCHAR</span></div>
+                        </div>
+                    </div>
+                    <div class="db-connector">
+                        <div class="db-connector-label">1 : N</div>
+                        <div class="db-connector-line"></div>
+                    </div>
+                    <div class="db-table">
+                        <div class="db-table-name">student_course</div>
+                        <div class="db-table-cols">
+                            <div><span class="db-col-fk">student_id</span> <span class="db-col-type">BIGINT FK</span>
+                            </div>
+                            <div><span class="db-col-fk">course_id</span> <span class="db-col-type">BIGINT FK</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="db-connector">
+                        <div class="db-connector-label">N : 1</div>
+                        <div class="db-connector-line"></div>
+                    </div>
+                    <div class="db-table">
+                        <div class="db-table-name">course</div>
+                        <div class="db-table-cols">
+                            <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                            <div><span class="db-col-name">name</span> <span class="db-col-type">VARCHAR</span></div>
+                        </div>
+                    </div>
+                    <div class="db-diagram-footer">student_course.student_id → student.id | student_course.course_id →
+                        course.id</div>
+                </div>
+                <div class="sides-grid">
+                    <div class="side">
+                        <div class="side-header owner">&#9679; Bên chính (Owner) &mdash; Bên tạo bảng trung gian</div>
+                        <div class="side-label">Ví dụ: Student &mdash; dùng @JoinTable</div>
+                        <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">Student</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="ann">@ManyToMany</span>
+    <span class="ann">@JoinTable</span>(
+        name = <span class="str">"student_course"</span>,
+        joinColumns = <span class="ann">@JoinColumn</span>(name = <span class="str">"student_id"</span>),
+        inverseJoinColumns = <span class="ann">@JoinColumn</span>(name = <span class="str">"course_id"</span>)
+    )
+    <span class="kw">private</span> <span class="type">List&lt;Course&gt;</span> <span class="field">courses</span> = <span class="kw">new</span> ArrayList&lt;&gt;();
+}</pre>
+                    </div>
+                    <div class="side">
+                        <div class="side-header inverse">&#9675; Bên phụ (Inverse)</div>
+                        <div class="side-label">Ví dụ: Course &mdash; dùng mappedBy</div>
+                        <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">Course</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="ann">@ManyToMany</span>(mappedBy = <span class="str">"courses"</span>)
+    <span class="kw">private</span> <span class="type">List&lt;Student&gt;</span> <span class="field">students</span> = <span class="kw">new</span> ArrayList&lt;&gt;();
+}</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ElementCollection - String -->
+            <div class="relationship-card" id="element-collection-string">
+                <h3>
+                    <span class="badge badge-amber">EC</span>
+                    ElementCollection &mdash; Giá trị đơn giản
+                </h3>
+                <div class="diagram">
+                    <div class="class-box owner">
+                        <div class="class-box-header">User</div>
+                        <div class="class-box-fields">
+                            <div>id: Long</div>
+                            <div>phoneNumbers: List&lt;String&gt;</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>@ElementCollection</div>
+                            <div>@CollectionTable</div>
+                            <div>@Column</div>
+                        </div>
+                    </div>
+                    <div class="rel-connector">
+                        <div class="rel-label">1 : N</div>
+                        <div class="rel-line"></div>
+                        <div class="rel-note">FK: user_id</div>
+                    </div>
+                    <div class="class-box join-table">
+                        <div class="class-box-header">user_phone_numbers</div>
+                        <div class="class-box-fields">
+                            <div>user_id (FK)</div>
+                            <div>phone_number (value)</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>Collection Table</div>
+                        </div>
+                    </div>
+                    <div class="diagram-footer">Entity chính duy nhất → Collection table (không có entity phụ)</div>
+                </div>
+                <div class="db-diagram">
+                    <div class="db-diagram-label">DATABASE SCHEMA</div>
+                    <div class="db-table">
+                        <div class="db-table-name">user</div>
+                        <div class="db-table-cols">
+                            <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                            <div><span class="db-col-name">name</span> <span class="db-col-type">VARCHAR</span></div>
+                        </div>
+                    </div>
+                    <div class="db-connector">
+                        <div class="db-connector-label">1 : N</div>
+                        <div class="db-connector-line"></div>
+                    </div>
+                    <div class="db-table">
+                        <div class="db-table-name">user_phone_numbers</div>
+                        <div class="db-table-cols">
+                            <div><span class="db-col-fk">user_id</span> <span class="db-col-type">BIGINT FK</span></div>
+                            <div><span class="db-col-name">phone_number</span> <span class="db-col-type">VARCHAR</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="db-diagram-footer">user_phone_numbers.user_id → user.id (không có PK riêng, phụ thuộc
+                        hoàn toàn vào user)</div>
+
+                    <div class="sides-grid single">
+                        <div class="side">
+                            <div class="side-header owner">&#9679; Entity chính (duy nhất)</div>
+                            <div class="side-label">Ví dụ: User &mdash; danh sách số điện thoại (List&lt;String&gt;)
+                            </div>
+                            <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">User</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="ann">@ElementCollection</span>
+    <span class="ann">@CollectionTable</span>(
+        name = <span class="str">"user_phone_numbers"</span>,
+        joinColumns = <span class="ann">@JoinColumn</span>(name = <span class="str">"user_id"</span>)
+    )
+    <span class="ann">@Column</span>(name = <span class="str">"phone_number"</span>)
+    <span class="kw">private</span> <span class="type">List&lt;String&gt;</span> <span class="field">phoneNumbers</span> = <span class="kw">new</span> ArrayList&lt;&gt;();
+}</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ElementCollection - Embeddable -->
+                <div class="relationship-card" id="element-collection-embeddable">
+                    <h3>
+                        <span class="badge badge-amber">EC</span>
+                        ElementCollection &mdash; Object phụ (@Embeddable)
+                    </h3>
+                    <div class="diagram">
+                        <div class="class-box owner">
+                            <div class="class-box-header">User</div>
+                            <div class="class-box-fields">
+                                <div>id: Long</div>
+                                <div>addresses: List&lt;Address&gt;</div>
+                            </div>
+                            <div class="class-box-annotations">
+                                <div>@ElementCollection</div>
+                                <div>@CollectionTable</div>
+                            </div>
+                        </div>
+                        <div class="rel-connector">
+                            <div class="rel-label">1 : N</div>
+                            <div class="rel-line"></div>
+                            <div class="rel-note">FK: user_id</div>
+                        </div>
+                        <div class="class-box join-table">
+                            <div class="class-box-header">user_addresses</div>
+                            <div class="class-box-fields">
+                                <div>user_id (FK)</div>
+                                <div>city</div>
+                                <div>district</div>
+                                <div>detail</div>
+                            </div>
+                            <div class="class-box-annotations">
+                                <div>Collection Table</div>
+                            </div>
+                        </div>
+                        <div class="rel-connector">
+                            <div class="rel-label">embed</div>
+                            <div class="rel-line"></div>
+                        </div>
+                        <div class="class-box embeddable">
+                            <div class="class-box-header">Address</div>
+                            <div class="class-box-fields">
+                                <div>city: String</div>
+                                <div>district: String</div>
+                                <div>detail: String</div>
+                            </div>
+                            <div class="class-box-annotations">
+                                <div>@Embeddable</div>
+                                <div>Không có @Id</div>
+                            </div>
+                        </div>
+                        <div class="diagram-footer">Entity chính → Collection table ← @Embeddable class (không có
+                            @Entity)
+                        </div>
+                    </div>
+                    <div class="db-diagram">
+                        <div class="db-diagram-label">DATABASE SCHEMA</div>
+                        <div class="db-table">
+                            <div class="db-table-name">user</div>
+                            <div class="db-table-cols">
+                                <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                                <div><span class="db-col-name">name</span> <span class="db-col-type">VARCHAR</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="db-connector">
+                            <div class="db-connector-label">1 : N</div>
+                            <div class="db-connector-line"></div>
+                        </div>
+                        <div class="db-table">
+                            <div class="db-table-name">user_addresses</div>
+                            <div class="db-table-cols">
+                                <div><span class="db-col-fk">user_id</span> <span class="db-col-type">BIGINT FK</span>
+                                </div>
+                                <div><span class="db-col-name">city</span> <span class="db-col-type">VARCHAR</span>
+                                </div>
+                                <div><span class="db-col-name">district</span> <span class="db-col-type">VARCHAR</span>
+                                </div>
+                                <div><span class="db-col-name">detail</span> <span class="db-col-type">VARCHAR</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="db-diagram-footer">Các field của @Embeddable được flatten vào collection table</div>
+                    </div>
+                    <div class="sides-grid">
+                        <div class="side">
+                            <div class="side-header owner">&#9679; Entity chính</div>
+                            <div class="side-label">Ví dụ: User &mdash; danh sách địa chỉ</div>
+                            <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">User</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="ann">@ElementCollection</span>
+    <span class="ann">@CollectionTable</span>(
+        name = <span class="str">"user_addresses"</span>,
+        joinColumns = <span class="ann">@JoinColumn</span>(name = <span class="str">"user_id"</span>)
+    )
+    <span class="kw">private</span> <span class="type">List&lt;Address&gt;</span> <span class="field">addresses</span> = <span class="kw">new</span> ArrayList&lt;&gt;();
+}</pre>
+                        </div>
+                        <div class="side">
+                            <div class="side-header embeddable">&#9670; Class phụ (@Embeddable)</div>
+                            <div class="side-label">Không có @Entity, không có @Id riêng</div>
+                            <pre><span class="ann">@Embeddable</span>
+<span class="kw">public class</span> <span class="type">Address</span> {
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">city</span>;
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">district</span>;
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">detail</span>;
+}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Advanced Patterns -->
+        <section>
+            <h2>Các Dạng Nâng Cao</h2>
+
+            <!-- Unidirectional OneToMany -->
+            <div class="relationship-card" id="unidirectional">
+                <h3>
+                    <span class="badge badge-red">UNI</span>
+                    Unidirectional @OneToMany (không có @ManyToOne phía kia)
+                </h3>
+                <div class="diagram">
+                    <div class="class-box owner">
+                        <div class="class-box-header">Post</div>
+                        <div class="class-box-fields">
+                            <div>id: Long</div>
+                            <div>comments: List&lt;Comment&gt;</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>@OneToMany</div>
+                            <div>@JoinColumn(post_id)</div>
+                            <div>cascade, orphanRemoval</div>
+                        </div>
+                    </div>
+                    <div class="rel-connector">
+                        <div class="rel-label">1 : N</div>
+                        <div class="rel-line"></div>
+                        <div class="rel-note">unidirectional</div>
+                    </div>
+                    <div class="class-box inverse">
+                        <div class="class-box-header">Comment</div>
+                        <div class="class-box-fields">
+                            <div>id: Long</div>
+                            <div>content: String</div>
+                            <div>post_id (FK, ẩn)</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>Không có @ManyToOne</div>
+                            <div>Không biết về Post</div>
+                        </div>
+                    </div>
+                    <div class="diagram-footer">Chỉ có 1 phía quản lý — Comment không biết về Post</div>
+                </div>
+                <div class="db-diagram">
+                    <div class="db-diagram-label">DATABASE SCHEMA</div>
+                    <div class="db-table">
+                        <div class="db-table-name">post</div>
+                        <div class="db-table-cols">
+                            <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                            <div><span class="db-col-name">title</span> <span class="db-col-type">VARCHAR</span></div>
+                        </div>
+                    </div>
+                    <div class="db-connector">
+                        <div class="db-connector-label">1 : N</div>
+                        <div class="db-connector-line"></div>
+                    </div>
+                    <div class="db-table">
+                        <div class="db-table-name">comment</div>
+                        <div class="db-table-cols">
+                            <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                            <div><span class="db-col-fk">post_id</span> <span class="db-col-type">BIGINT FK</span></div>
+                            <div><span class="db-col-name">content</span> <span class="db-col-type">VARCHAR</span></div>
+                        </div>
+                    </div>
+                    <div class="db-diagram-footer">DB giống hệt bidirectional — chỉ khác ở Java (Comment không có field
+                        post)</div>
+                </div>
+                <div class="sides-grid single">
+                    <div class="side">
+                        <div class="side-header owner">&#9679; Chỉ có 1 phía &mdash; JPA tự tạo join table</div>
+                        <div class="side-label">Ít dùng vì performance kém hơn bidirectional. Nên thêm @JoinColumn để
+                            tránh join table.</div>
+                        <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">Post</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="comment">// Không có mappedBy, không có @ManyToOne ở Comment</span>
+    <span class="comment">// → JPA tạo bảng trung gian post_comments</span>
+    <span class="ann">@OneToMany</span>(cascade = CascadeType.ALL, orphanRemoval = <span class="kw">true</span>)
+    <span class="ann">@JoinColumn</span>(name = <span class="str">"post_id"</span>) <span class="comment">// thêm dòng này để dùng FK thay vì join table</span>
+    <span class="kw">private</span> <span class="type">List&lt;Comment&gt;</span> <span class="field">comments</span> = <span class="kw">new</span> ArrayList&lt;&gt;();
+}
+
+<span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">Comment</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">content</span>;
+
+    <span class="comment">// Không có @ManyToOne Post ở đây</span>
+}</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ManyToMany with extra columns -->
+            <div class="relationship-card" id="many-to-many-extra">
+                <h3>
+                    <span class="badge badge-red">N:N+</span>
+                    ManyToMany có thêm cột (Entity trung gian)
+                </h3>
+                <div class="diagram">
+                    <div class="class-box inverse">
+                        <div class="class-box-header">Student</div>
+                        <div class="class-box-fields">
+                            <div>id: Long</div>
+                            <div>enrollments: List</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>@OneToMany</div>
+                            <div>(mappedBy="student")</div>
+                        </div>
+                    </div>
+                    <div class="rel-connector">
+                        <div class="rel-label">N : 1</div>
+                        <div class="rel-line"></div>
+                    </div>
+                    <div class="class-box owner">
+                        <div class="class-box-header">Enrollment</div>
+                        <div class="class-box-fields">
+                            <div>id: Long</div>
+                            <div>student: Student (FK)</div>
+                            <div>course: Course (FK)</div>
+                            <div>enrolledDate: LocalDate</div>
+                            <div>grade: Double</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>@ManyToOne (x2)</div>
+                            <div>@JoinColumn (x2)</div>
+                            <div>Entity trung gian</div>
+                        </div>
+                    </div>
+                    <div class="rel-connector">
+                        <div class="rel-label">N : 1</div>
+                        <div class="rel-line"></div>
+                    </div>
+                    <div class="class-box inverse">
+                        <div class="class-box-header">Course</div>
+                        <div class="class-box-fields">
+                            <div>id: Long</div>
+                            <div>enrollments: List</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>@OneToMany</div>
+                            <div>(mappedBy="course")</div>
+                        </div>
+                    </div>
+                    <div class="diagram-footer">Tách @ManyToMany thành 2 quan hệ @ManyToOne qua entity trung gian (có
+                        extra columns)</div>
+                </div>
+                <div class="db-diagram">
+                    <div class="db-diagram-label">DATABASE SCHEMA</div>
+                    <div class="db-table">
+                        <div class="db-table-name">student</div>
+                        <div class="db-table-cols">
+                            <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                            <div><span class="db-col-name">name</span> <span class="db-col-type">VARCHAR</span></div>
+                        </div>
+                    </div>
+                    <div class="db-connector">
+                        <div class="db-connector-label">1 : N</div>
+                        <div class="db-connector-line"></div>
+                    </div>
+                    <div class="db-table">
+                        <div class="db-table-name">enrollment</div>
+                        <div class="db-table-cols">
+                            <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                            <div><span class="db-col-fk">student_id</span> <span class="db-col-type">BIGINT FK</span>
+                            </div>
+                            <div><span class="db-col-fk">course_id</span> <span class="db-col-type">BIGINT FK</span>
+                            </div>
+                            <div><span class="db-col-name">enrolled_date</span> <span class="db-col-type">DATE</span>
+                            </div>
+                            <div><span class="db-col-name">grade</span> <span class="db-col-type">DOUBLE</span></div>
+                        </div>
+                    </div>
+                    <div class="db-connector">
+                        <div class="db-connector-label">N : 1</div>
+                        <div class="db-connector-line"></div>
+                    </div>
+                    <div class="db-table">
+                        <div class="db-table-name">course</div>
+                        <div class="db-table-cols">
+                            <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                            <div><span class="db-col-name">name</span> <span class="db-col-type">VARCHAR</span></div>
+                        </div>
+                    </div>
+                    <div class="db-diagram-footer">enrollment có PK riêng + extra columns (enrolled_date, grade)</div>
+                </div>
+                <div class="sides-grid">
+                    <div class="side">
+                        <div class="side-header owner">&#9679; Entity trung gian &mdash; chứa extra columns</div>
+                        <div class="side-label">Khi bảng trung gian có thêm thuộc tính (vd: enrolledDate, grade)</div>
+                        <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">Enrollment</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="ann">@ManyToOne</span>(fetch = FetchType.LAZY)
+    <span class="ann">@JoinColumn</span>(name = <span class="str">"student_id"</span>)
+    <span class="kw">private</span> <span class="type">Student</span> <span class="field">student</span>;
+
+    <span class="ann">@ManyToOne</span>(fetch = FetchType.LAZY)
+    <span class="ann">@JoinColumn</span>(name = <span class="str">"course_id"</span>)
+    <span class="kw">private</span> <span class="type">Course</span> <span class="field">course</span>;
+
+    <span class="comment">// Extra columns</span>
+    <span class="ann">@Column</span>(name = <span class="str">"enrolled_date"</span>)
+    <span class="kw">private</span> <span class="type">LocalDate</span> <span class="field">enrolledDate</span>;
+
+    <span class="kw">private</span> <span class="type">Double</span> <span class="field">grade</span>;
+}</pre>
+                    </div>
+                    <div class="side">
+                        <div class="side-header inverse">&#9675; Hai entity chính</div>
+                        <div class="side-label">Student và Course nhìn ngược lại qua Enrollment</div>
+                        <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">Student</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="ann">@OneToMany</span>(mappedBy = <span class="str">"student"</span>)
+    <span class="kw">private</span> <span class="type">List&lt;Enrollment&gt;</span> <span class="field">enrollments</span> = <span class="kw">new</span> ArrayList&lt;&gt;();
+}
+
+<span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">Course</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="ann">@OneToMany</span>(mappedBy = <span class="str">"course"</span>)
+    <span class="kw">private</span> <span class="type">List&lt;Enrollment&gt;</span> <span class="field">enrollments</span> = <span class="kw">new</span> ArrayList&lt;&gt;();
+}</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- @Embedded single object -->
+            <div class="relationship-card" id="embedded">
+                <h3>
+                    <span class="badge badge-teal">EMB</span>
+                    @Embedded &mdash; Object đơn (lưu cùng bảng)
+                </h3>
+                <div class="diagram">
+                    <div class="class-box owner">
+                        <div class="class-box-header">Company</div>
+                        <div class="class-box-fields">
+                            <div>id: Long</div>
+                            <div>name: String</div>
+                            <div>address: Address</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>@Embedded</div>
+                        </div>
+                    </div>
+                    <div class="rel-connector">
+                        <div class="rel-label">embed</div>
+                        <div class="rel-line"></div>
+                        <div class="rel-note">cùng 1 bảng</div>
+                    </div>
+                    <div class="class-box embeddable">
+                        <div class="class-box-header">Address</div>
+                        <div class="class-box-fields">
+                            <div>city: String</div>
+                            <div>street: String</div>
+                            <div>zip: String</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>@Embeddable</div>
+                            <div>Không có @Id</div>
+                        </div>
+                    </div>
+                    <div class="diagram-footer">DB: company [id, name, city, street, zip] — tất cả lưu cùng 1 bảng,
+                        không tạo bảng riêng</div>
+                </div>
+                <div class="db-diagram">
+                    <div class="db-diagram-label">DATABASE SCHEMA</div>
+                    <div class="db-table">
+                        <div class="db-table-name">company</div>
+                        <div class="db-table-cols">
+                            <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                            <div><span class="db-col-name">name</span> <span class="db-col-type">VARCHAR</span></div>
+                            <div><span class="db-col-name">city</span> <span class="db-col-type">VARCHAR</span></div>
+                            <div><span class="db-col-name">street</span> <span class="db-col-type">VARCHAR</span></div>
+                            <div><span class="db-col-name">zip</span> <span class="db-col-type">VARCHAR</span></div>
+                        </div>
+                    </div>
+                    <div class="db-diagram-footer">Chỉ 1 bảng duy nhất — các field của @Embeddable được flatten vào bảng
+                        entity chính</div>
+                </div>
+                <div class="sides-grid">
+                    <div class="side">
+                        <div class="side-header owner">&#9679; Entity chính</div>
+                        <div class="side-label">Các field của Address được lưu trực tiếp trong bảng Company</div>
+                        <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">Company</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">name</span>;
+
+    <span class="ann">@Embedded</span>
+    <span class="kw">private</span> <span class="type">Address</span> <span class="field">address</span>;
+}</pre>
+                    </div>
+                    <div class="side">
+                        <div class="side-header embeddable">&#9670; @Embeddable class</div>
+                        <div class="side-label">Không tạo bảng riêng, không có @Id</div>
+                        <pre><span class="ann">@Embeddable</span>
+<span class="kw">public class</span> <span class="type">Address</span> {
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">city</span>;
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">street</span>;
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">zip</span>;
+}</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- @EmbeddedId Composite Key -->
+            <div class="relationship-card" id="embedded-id">
+                <h3>
+                    <span class="badge badge-teal">CK</span>
+                    @EmbeddedId &mdash; Composite Primary Key
+                </h3>
+                <div class="diagram">
+                    <div class="class-box embeddable">
+                        <div class="class-box-header">OrderItemId</div>
+                        <div class="class-box-fields">
+                            <div>orderId: Long</div>
+                            <div>productId: Long</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>@Embeddable</div>
+                            <div>implements Serializable</div>
+                            <div>equals() + hashCode()</div>
+                        </div>
+                    </div>
+                    <div class="rel-connector">
+                        <div class="rel-label">PK</div>
+                        <div class="rel-line"></div>
+                        <div class="rel-note">composite key</div>
+                    </div>
+                    <div class="class-box owner">
+                        <div class="class-box-header">OrderItem</div>
+                        <div class="class-box-fields">
+                            <div>id: OrderItemId</div>
+                            <div>quantity: int</div>
+                            <div>price: BigDecimal</div>
+                        </div>
+                        <div class="class-box-annotations">
+                            <div>@EmbeddedId</div>
+                        </div>
+                    </div>
+                    <div class="diagram-footer">Composite PK = nhiều cột gộp thành 1 khóa chính — dùng @Embeddable class
+                        chứa các cột PK</div>
+                </div>
+                <div class="db-diagram">
+                    <div class="db-diagram-label">DATABASE SCHEMA</div>
+                    <div class="db-table">
+                        <div class="db-table-name">order_item</div>
+                        <div class="db-table-cols">
+                            <div><span class="db-col-pk">order_id</span> <span class="db-col-type">BIGINT PK, FK</span>
+                            </div>
+                            <div><span class="db-col-pk">product_id</span> <span class="db-col-type">BIGINT PK,
+                                    FK</span></div>
+                            <div><span class="db-col-name">quantity</span> <span class="db-col-type">INT</span></div>
+                            <div><span class="db-col-name">price</span> <span class="db-col-type">DECIMAL</span></div>
+                        </div>
+                    </div>
+                    <div class="db-diagram-footer">PRIMARY KEY (order_id, product_id) — composite key gồm 2 cột</div>
+                </div>
+                <div class="sides-grid">
+                    <div class="side">
+                        <div class="side-header embeddable">&#9670; @Embeddable class — viết tay equals/hashCode</div>
+                        <div class="side-label">Bắt buộc: implements Serializable, override equals() và hashCode()</div>
+                        <pre><span class="ann">@Embeddable</span>
+<span class="kw">public class</span> <span class="type">OrderItemId</span> <span class="kw">implements</span> <span class="type">Serializable</span> {
+
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">orderId</span>;
+
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">productId</span>;
+
+    <span class="comment">// Bắt buộc: constructor mặc định</span>
+    <span class="kw">public</span> <span class="type">OrderItemId</span>() {}
+
+    <span class="kw">public</span> <span class="type">OrderItemId</span>(<span class="type">Long</span> orderId, <span class="type">Long</span> productId) {
+        <span class="kw">this</span>.orderId = orderId;
+        <span class="kw">this</span>.productId = productId;
+    }
+
+    <span class="comment">// Bắt buộc: override equals() và hashCode()</span>
+    <span class="ann">@Override</span>
+    <span class="kw">public boolean</span> equals(<span class="type">Object</span> o) {
+        <span class="kw">if</span> (<span class="kw">this</span> == o) <span class="kw">return true</span>;
+        <span class="kw">if</span> (!(o <span class="kw">instanceof</span> <span class="type">OrderItemId</span> that)) <span class="kw">return false</span>;
+        <span class="kw">return</span> Objects.equals(orderId, that.orderId)
+            &amp;&amp; Objects.equals(productId, that.productId);
+    }
+
+    <span class="ann">@Override</span>
+    <span class="kw">public int</span> hashCode() {
+        <span class="kw">return</span> Objects.hash(orderId, productId);
+    }
+}</pre>
+                    </div>
+                    <div class="side">
+                        <div class="side-header owner">&#9679; Dùng Lombok (gọn hơn)</div>
+                        <div class="side-label">@Data hoặc @EqualsAndHashCode — Lombok tự generate
+                            equals/hashCode/getter/setter</div>
+                        <pre><span class="comment">// Cách 1: @Data (getter + setter + equals + hashCode + toString)</span>
+<span class="ann">@Embeddable</span>
+<span class="ann">@Data</span>
+<span class="ann">@NoArgsConstructor</span>
+<span class="ann">@AllArgsConstructor</span>
+<span class="kw">public class</span> <span class="type">OrderItemId</span> <span class="kw">implements</span> <span class="type">Serializable</span> {
+
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">orderId</span>;
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">productId</span>;
+}
+
+<span class="comment">// Cách 2: chỉ cần equals/hashCode</span>
+<span class="ann">@Embeddable</span>
+<span class="ann">@EqualsAndHashCode</span>
+<span class="ann">@Getter</span>
+<span class="ann">@Setter</span>
+<span class="ann">@NoArgsConstructor</span>
+<span class="ann">@AllArgsConstructor</span>
+<span class="kw">public class</span> <span class="type">OrderItemId</span> <span class="kw">implements</span> <span class="type">Serializable</span> {
+
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">orderId</span>;
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">productId</span>;
+}
+
+<span class="comment">/*
+ LƯU Ý QUAN TRỌNG:
+ ✓ @Embeddable (composite key): dùng @Data / @EqualsAndHashCode OK
+ ✗ @Entity: KHÔNG NÊN dùng @Data / @EqualsAndHashCode
+   → Vì Lombok dùng tất cả field (kể cả id=null trước persist)
+   → Gây lỗi khi entity nằm trong Set/Map
+   → Entity nên viết tay equals/hashCode dựa trên business key
+*/</span></pre>
+                    </div>
+                    <div class="side">
+                        <div class="side-header owner">&#9679; Entity dùng @EmbeddedId</div>
+                        <div class="side-label">PK là object riêng — navigate qua @MapsId</div>
+                        <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">OrderItem</span> {
+
+    <span class="ann">@EmbeddedId</span>
+    <span class="kw">private</span> <span class="type">OrderItemId</span> <span class="field">id</span>;
+
+    <span class="kw">private</span> <span class="type">int</span> <span class="field">quantity</span>;
+    <span class="kw">private</span> <span class="type">BigDecimal</span> <span class="field">price</span>;
+
+    <span class="ann">@ManyToOne</span>(fetch = FetchType.LAZY)
+    <span class="ann">@MapsId</span>(<span class="str">"orderId"</span>)
+    <span class="ann">@JoinColumn</span>(name = <span class="str">"order_id"</span>)
+    <span class="kw">private</span> <span class="type">Order</span> <span class="field">order</span>;
+
+    <span class="ann">@ManyToOne</span>(fetch = FetchType.LAZY)
+    <span class="ann">@MapsId</span>(<span class="str">"productId"</span>)
+    <span class="ann">@JoinColumn</span>(name = <span class="str">"product_id"</span>)
+    <span class="kw">private</span> <span class="type">Product</span> <span class="field">product</span>;
+}
+
+<span class="comment">// Truy cập:</span>
+<span class="comment">// item.getId().getOrderId() → Long</span>
+<span class="comment">// em.find(OrderItem.class, new OrderItemId(1L, 5L))</span></pre>
+                    </div>
+                    <div class="side">
+                        <div class="side-header inverse">&#9675; Cách 2: @IdClass (thay thế)</div>
+                        <div class="side-label">PK là entity trực tiếp — @Id trên @ManyToOne, không cần @MapsId</div>
+                        <pre><span class="comment">// IdClass (không cần @Embeddable)</span>
+<span class="kw">public class</span> <span class="type">OrderItemId</span> <span class="kw">implements</span> <span class="type">Serializable</span> {
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">order</span>;   <span class="comment">// trùng tên field entity</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">product</span>; <span class="comment">// type = PK type</span>
+    <span class="comment">// equals() + hashCode()</span>
+}
+
+<span class="ann">@Entity</span>
+<span class="ann">@IdClass</span>(<span class="type">OrderItemId</span>.class)
+<span class="kw">public class</span> <span class="type">OrderItem</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@ManyToOne</span>(fetch = FetchType.LAZY)
+    <span class="ann">@JoinColumn</span>(name = <span class="str">"order_id"</span>)
+    <span class="kw">private</span> <span class="type">Order</span> <span class="field">order</span>;
+
+    <span class="ann">@Id</span>
+    <span class="ann">@ManyToOne</span>(fetch = FetchType.LAZY)
+    <span class="ann">@JoinColumn</span>(name = <span class="str">"product_id"</span>)
+    <span class="kw">private</span> <span class="type">Product</span> <span class="field">product</span>;
+
+    <span class="kw">private</span> <span class="type">int</span> <span class="field">quantity</span>;
+    <span class="kw">private</span> <span class="type">BigDecimal</span> <span class="field">price</span>;
+}
+
+<span class="comment">// Truy cập:</span>
+<span class="comment">// item.getOrder() → Order entity trực tiếp</span>
+<span class="comment">// em.find(OrderItem.class, new OrderItemId(1L, 5L))</span></pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- @MapsId shared primary key -->
+            <div class="relationship-card" id="maps-id">
+        <h3>
+            <span class="badge badge-red">1:1</span>
+            <span class="badge badge-teal">@MapsId</span>
+            OneToOne với Shared Primary Key
+        </h3>
+        <div class="diagram">
+            <div class="class-box owner">
+                <div class="class-box-header">User</div>
+                <div class="class-box-fields">
+                    <div>id: Long (PK, generated)</div>
+                    <div>profile: UserProfile</div>
+                </div>
+                <div class="class-box-annotations">
+                    <div>@OneToOne</div>
+                    <div>(mappedBy="user")</div>
+                    <div>cascade = ALL</div>
+                </div>
+            </div>
+            <div class="rel-connector">
+                <div class="rel-label">1 : 1</div>
+                <div class="rel-line"></div>
+                <div class="rel-note">shared PK</div>
+            </div>
+            <div class="class-box inverse">
+                <div class="class-box-header">UserProfile</div>
+                <div class="class-box-fields">
+                    <div>id: Long (PK = User.id)</div>
+                    <div>user: User</div>
+                    <div>bio: String</div>
+                </div>
+                <div class="class-box-annotations">
+                    <div>@OneToOne</div>
+                    <div>@MapsId</div>
+                    <div>@JoinColumn(name="id")</div>
+                </div>
+            </div>
+            <div class="diagram-footer">User.id = 1 → UserProfile.id = 1 (cùng giá trị, không cần FK riêng)</div>
+        </div>
+        <div class="db-diagram">
+            <div class="db-diagram-label">DATABASE SCHEMA</div>
+            <div class="db-table">
+                <div class="db-table-name">user</div>
+                <div class="db-table-cols">
+                    <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                    <div><span class="db-col-name">name</span> <span class="db-col-type">VARCHAR</span></div>
+                </div>
+            </div>
+            <div class="db-connector">
+                <div class="db-connector-label">1 : 1</div>
+                <div class="db-connector-line"></div>
+            </div>
+            <div class="db-table">
+                <div class="db-table-name">user_profile</div>
+                <div class="db-table-cols">
+                    <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK + FK</span></div>
+                    <div><span class="db-col-name">bio</span> <span class="db-col-type">VARCHAR</span></div>
+                </div>
+            </div>
+            <div class="db-diagram-footer">user_profile.id = user.id (PK đồng thời là FK — không cần cột FK riêng)</div>
+        </div>
+        <div class="sides-grid">
+            <div class="side">
+                <div class="side-header owner">&#9679; Entity cha</div>
+                <div class="side-label">User &mdash; PK được chia sẻ cho UserProfile</div>
+                <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">User</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="ann">@OneToOne</span>(mappedBy = <span class="str">"user"</span>, cascade = CascadeType.ALL)
+    <span class="kw">private</span> <span class="type">UserProfile</span> <span class="field">profile</span>;
+}</pre>
+            </div>
+            <div class="side">
+                <div class="side-header inverse">&#9675; Entity con &mdash; dùng @MapsId</div>
+                <div class="side-label">UserProfile.id = User.id (không cần cột FK riêng)</div>
+                <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">UserProfile</span> {
+
+    <span class="ann">@Id</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>; <span class="comment">// cùng giá trị với User.id</span>
+
+    <span class="ann">@OneToOne</span>(fetch = FetchType.LAZY)
+    <span class="ann">@MapsId</span> <span class="comment">// PK của UserProfile = FK tới User</span>
+    <span class="ann">@JoinColumn</span>(name = <span class="str">"id"</span>)
+    <span class="kw">private</span> <span class="type">User</span> <span class="field">user</span>;
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">bio</span>;
+}</pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Self-referencing -->
+    <div class="relationship-card" id="self-referencing">
+        <h3>
+            <span class="badge badge-red">SELF</span>
+            Self-Referencing (Tự tham chiếu)
+        </h3>
+        <div class="diagram diagram-vertical">
+            <div class="class-box owner">
+                <div class="class-box-header">Employee</div>
+                <div class="class-box-fields">
+                    <div>id: Long</div>
+                    <div>name: String</div>
+                    <div>manager: Employee</div>
+                    <div>subordinates: List&lt;Employee&gt;</div>
+                </div>
+                <div class="class-box-annotations">
+                    <div>@ManyToOne → manager</div>
+                    <div>@JoinColumn(manager_id)</div>
+                    <div>@OneToMany(mappedBy="manager")</div>
+                </div>
+            </div>
+            <div class="rel-connector vertical">
+                <div class="rel-label">tự tham chiếu (N : 1)</div>
+                <div class="rel-line"></div>
+            </div>
+            <div class="children-row">
+                <div class="class-box inverse">
+                    <div class="class-box-header">Employee A</div>
+                    <div class="class-box-fields">
+                        <div>manager = CEO</div>
+                    </div>
+                </div>
+                <div class="class-box inverse">
+                    <div class="class-box-header">Employee B</div>
+                    <div class="class-box-fields">
+                        <div>manager = CEO</div>
+                    </div>
+                </div>
+                <div class="class-box inverse">
+                    <div class="class-box-header">Employee C</div>
+                    <div class="class-box-fields">
+                        <div>manager = CEO</div>
+                    </div>
+                </div>
+            </div>
+            <div class="diagram-footer">Cùng 1 entity tham chiếu chính nó — cây phân cấp nhân viên/quản lý</div>
+        </div>
+        <div class="db-diagram">
+            <div class="db-diagram-label">DATABASE SCHEMA</div>
+            <div class="db-table">
+                <div class="db-table-name">employee</div>
+                <div class="db-table-cols">
+                    <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                    <div><span class="db-col-name">name</span> <span class="db-col-type">VARCHAR</span></div>
+                    <div><span class="db-col-fk">manager_id</span> <span class="db-col-type">BIGINT FK →
+                            employee.id</span></div>
+                </div>
+            </div>
+            <div class="db-diagram-footer">manager_id tham chiếu chính bảng employee (FK trỏ về cùng bảng)</div>
+        </div>
+        <div class="sides-grid single">
+            <div class="side">
+                <div class="side-header owner">&#9679; Cùng 1 entity &mdash; tham chiếu chính nó</div>
+                <div class="side-label">Ví dụ: cây phân cấp nhân viên - quản lý</div>
+                <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">Employee</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">name</span>;
+
+    <span class="ann">@ManyToOne</span>(fetch = FetchType.LAZY)
+    <span class="ann">@JoinColumn</span>(name = <span class="str">"manager_id"</span>)
+    <span class="kw">private</span> <span class="type">Employee</span> <span class="field">manager</span>;
+
+    <span class="ann">@OneToMany</span>(mappedBy = <span class="str">"manager"</span>)
+    <span class="kw">private</span> <span class="type">List&lt;Employee&gt;</span> <span class="field">subordinates</span> = <span class="kw">new</span> ArrayList&lt;&gt;();
+}</pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inheritance -->
+    <div class="relationship-card" id="inheritance">
+        <h3>
+            <span class="badge badge-teal">INH</span>
+            Inheritance Mapping (Kế thừa)
+        </h3>
+        <div class="diagram diagram-vertical">
+            <div class="class-box abstract">
+                <div class="class-box-header">Payment (abstract)</div>
+                <div class="class-box-fields">
+                    <div>id: Long</div>
+                    <div>amount: BigDecimal</div>
+                    <div>createdAt: LocalDateTime</div>
+                </div>
+                <div class="class-box-annotations">
+                    <div>@Inheritance(SINGLE_TABLE)</div>
+                    <div>@DiscriminatorColumn</div>
+                </div>
+            </div>
+            <div class="rel-connector vertical">
+                <div class="rel-label">extends</div>
+                <div class="rel-line"></div>
+            </div>
+            <div class="children-row">
+                <div class="class-box owner">
+                    <div class="class-box-header">CreditCardPayment</div>
+                    <div class="class-box-fields">
+                        <div>cardNumber: String</div>
+                        <div>expiryDate: String</div>
+                    </div>
+                    <div class="class-box-annotations">
+                        <div>@DiscriminatorValue</div>
+                        <div>("CREDIT_CARD")</div>
+                    </div>
+                </div>
+                <div class="class-box owner">
+                    <div class="class-box-header">BankTransferPayment</div>
+                    <div class="class-box-fields">
+                        <div>bankName: String</div>
+                        <div>accountNumber: String</div>
+                    </div>
+                    <div class="class-box-annotations">
+                        <div>@DiscriminatorValue</div>
+                        <div>("BANK_TRANSFER")</div>
+                    </div>
+                </div>
+                <div class="class-box owner">
+                    <div class="class-box-header">CashPayment</div>
+                    <div class="class-box-fields">
+                        <div>cashierName: String</div>
+                    </div>
+                    <div class="class-box-annotations">
+                        <div>@DiscriminatorValue</div>
+                        <div>("CASH")</div>
+                    </div>
+                </div>
+            </div>
+            <div class="diagram-footer">Entity cha abstract + các entity con kế thừa — phân biệt bằng discriminator
+                column</div>
+        </div>
+        <div class="db-diagram">
+            <div class="db-diagram-label">DATABASE SCHEMA — SINGLE_TABLE</div>
+            <div class="db-table">
+                <div class="db-table-name">payment</div>
+                <div class="db-table-cols">
+                    <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                    <div><span class="db-col-name">payment_type</span> <span class="db-col-type">VARCHAR
+                            (discriminator)</span></div>
+                    <div><span class="db-col-name">amount</span> <span class="db-col-type">DECIMAL</span></div>
+                    <div><span class="db-col-name">created_at</span> <span class="db-col-type">TIMESTAMP</span></div>
+                    <div><span class="db-col-name">card_number</span> <span class="db-col-type">VARCHAR
+                            (nullable)</span></div>
+                    <div><span class="db-col-name">expiry_date</span> <span class="db-col-type">VARCHAR
+                            (nullable)</span></div>
+                    <div><span class="db-col-name">bank_name</span> <span class="db-col-type">VARCHAR (nullable)</span>
+                    </div>
+                    <div><span class="db-col-name">account_number</span> <span class="db-col-type">VARCHAR
+                            (nullable)</span></div>
+                </div>
+            </div>
+            <div class="db-diagram-footer">1 bảng chung — cột discriminator phân biệt loại, các cột con nullable</div>
+        </div>
+        <div class="db-diagram">
+            <div class="db-diagram-label">DATABASE SCHEMA — JOINED</div>
+            <div class="db-table">
+                <div class="db-table-name">vehicle</div>
+                <div class="db-table-cols">
+                    <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                    <div><span class="db-col-name">manufacturer</span> <span class="db-col-type">VARCHAR</span></div>
+                    <div><span class="db-col-name">model</span> <span class="db-col-type">VARCHAR</span></div>
+                </div>
+            </div>
+            <div class="db-connector">
+                <div class="db-connector-label">JOIN</div>
+                <div class="db-connector-line"></div>
+            </div>
+            <div class="db-table">
+                <div class="db-table-name">car</div>
+                <div class="db-table-cols">
+                    <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK + FK</span></div>
+                    <div><span class="db-col-name">number_of_doors</span> <span class="db-col-type">INT</span></div>
+                    <div><span class="db-col-name">fuel_type</span> <span class="db-col-type">VARCHAR</span></div>
+                </div>
+            </div>
+            <div class="db-connector">
+                <div class="db-connector-label">JOIN</div>
+                <div class="db-connector-line"></div>
+            </div>
+            <div class="db-table">
+                <div class="db-table-name">motorcycle</div>
+                <div class="db-table-cols">
+                    <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK + FK</span></div>
+                    <div><span class="db-col-name">engine_cc</span> <span class="db-col-type">INT</span></div>
+                    <div><span class="db-col-name">has_sidecar</span> <span class="db-col-type">BOOLEAN</span></div>
+                </div>
+            </div>
+            <div class="db-diagram-footer">Mỗi class 1 bảng — car.id và motorcycle.id là FK trỏ về vehicle.id, JOIN khi
+                query</div>
+        </div>
+        <div class="db-diagram">
+            <div class="db-diagram-label">DATABASE SCHEMA — TABLE_PER_CLASS</div>
+            <div class="db-table">
+                <div class="db-table-name">email_notification</div>
+                <div class="db-table-cols">
+                    <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                    <div><span class="db-col-name">message</span> <span class="db-col-type">VARCHAR</span></div>
+                    <div><span class="db-col-name">sent_at</span> <span class="db-col-type">TIMESTAMP</span></div>
+                    <div><span class="db-col-name">email_address</span> <span class="db-col-type">VARCHAR</span></div>
+                    <div><span class="db-col-name">subject</span> <span class="db-col-type">VARCHAR</span></div>
+                </div>
+            </div>
+            <div class="db-table">
+                <div class="db-table-name">sms_notification</div>
+                <div class="db-table-cols">
+                    <div><span class="db-col-pk">id</span> <span class="db-col-type">BIGINT PK</span></div>
+                    <div><span class="db-col-name">message</span> <span class="db-col-type">VARCHAR</span></div>
+                    <div><span class="db-col-name">sent_at</span> <span class="db-col-type">TIMESTAMP</span></div>
+                    <div><span class="db-col-name">phone_number</span> <span class="db-col-type">VARCHAR</span></div>
+                </div>
+            </div>
+            <div class="db-diagram-footer">Mỗi class 1 bảng riêng biệt (có cả cột cha) — không có bảng "notification"
+                chung</div>
+        </div>
+        <div class="sides-grid">
+            <div class="side">
+                <div class="side-header owner">&#9679; Strategy 1: SINGLE_TABLE (mặc định)</div>
+                <div class="side-label">1 bảng chung cho tất cả, phân biệt bằng cột discriminator. Query nhanh nhưng
+                    nhiều NULL.</div>
+                <pre><span class="ann">@Entity</span>
+<span class="ann">@Inheritance</span>(strategy = InheritanceType.SINGLE_TABLE)
+<span class="ann">@DiscriminatorColumn</span>(name = <span class="str">"payment_type"</span>)
+<span class="kw">public abstract class</span> <span class="type">Payment</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="kw">private</span> <span class="type">BigDecimal</span> <span class="field">amount</span>;
+    <span class="ann">@Column</span>(name = <span class="str">"created_at"</span>)
+    <span class="kw">private</span> <span class="type">LocalDateTime</span> <span class="field">createdAt</span>;
+}
+
+<span class="ann">@Entity</span>
+<span class="ann">@DiscriminatorValue</span>(<span class="str">"CREDIT_CARD"</span>)
+<span class="kw">public class</span> <span class="type">CreditCardPayment</span> <span class="kw">extends</span> <span class="type">Payment</span> {
+
+    <span class="ann">@Column</span>(name = <span class="str">"card_number"</span>)
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">cardNumber</span>;
+
+    <span class="ann">@Column</span>(name = <span class="str">"expiry_date"</span>)
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">expiryDate</span>;
+}
+
+<span class="ann">@Entity</span>
+<span class="ann">@DiscriminatorValue</span>(<span class="str">"BANK_TRANSFER"</span>)
+<span class="kw">public class</span> <span class="type">BankTransferPayment</span> <span class="kw">extends</span> <span class="type">Payment</span> {
+
+    <span class="ann">@Column</span>(name = <span class="str">"bank_name"</span>)
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">bankName</span>;
+
+    <span class="ann">@Column</span>(name = <span class="str">"account_number"</span>)
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">accountNumber</span>;
+}
+
+<span class="comment">/* DB: 1 bảng duy nhất
+
+payment
++----+---------------+--------+------------+-------------+
+| id | payment_type  | amount | cardNumber | bankName    |
++----+---------------+--------+------------+-------------+
+| 1  | CREDIT_CARD   | 100    | 4111...    | NULL        |
+| 2  | BANK_TRANSFER | 200    | NULL       | Vietcombank |
++----+---------------+--------+------------+-------------+
+*/</span></pre>
+            </div>
+            <div class="side">
+                <div class="side-header inverse">&#9675; Strategy 2: JOINED</div>
+                <div class="side-label">Mỗi class 1 bảng riêng, JOIN khi query. Chuẩn hóa tốt, không NULL thừa.</div>
+                <pre><span class="ann">@Entity</span>
+<span class="ann">@Inheritance</span>(strategy = InheritanceType.JOINED)
+<span class="kw">public abstract class</span> <span class="type">Vehicle</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">manufacturer</span>;
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">model</span>;
+}
+
+<span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">Car</span> <span class="kw">extends</span> <span class="type">Vehicle</span> {
+
+    <span class="ann">@Column</span>(name = <span class="str">"number_of_doors"</span>)
+    <span class="kw">private</span> <span class="type">int</span> <span class="field">numberOfDoors</span>;
+
+    <span class="ann">@Column</span>(name = <span class="str">"fuel_type"</span>)
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">fuelType</span>;
+}
+
+<span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">Motorcycle</span> <span class="kw">extends</span> <span class="type">Vehicle</span> {
+
+    <span class="ann">@Column</span>(name = <span class="str">"engine_cc"</span>)
+    <span class="kw">private</span> <span class="type">int</span> <span class="field">engineCC</span>;
+
+    <span class="ann">@Column</span>(name = <span class="str">"has_sidecar"</span>)
+    <span class="kw">private</span> <span class="type">boolean</span> <span class="field">hasSidecar</span>;
+}
+
+<span class="comment">/* DB: mỗi class 1 bảng, JOIN khi query
+
+vehicle
++----+--------------+-------+
+| id | manufacturer | model |
++----+--------------+-------+
+| 1  | Toyota       | Camry |
+| 2  | Honda        | Wave  |
++----+--------------+-------+
+
+car
++----+-------+----------+
+| id | doors | fuelType |
++----+-------+----------+
+| 1  | 4     | GASOLINE |
++----+-------+----------+
+
+motorcycle
++----+----------+----------+
+| id | engineCC | hasSidecar|
++----+----------+----------+
+| 2  | 125      | false    |
++----+----------+----------+
+*/</span></pre>
+            </div>
+        </div>
+        <div class="sides-grid single">
+            <div class="side">
+                <div class="side-header embeddable">&#9670; Strategy 3: TABLE_PER_CLASS</div>
+                <div class="side-label">Mỗi class 1 bảng riêng biệt hoàn toàn (kể cả cột của cha). Đơn giản nhưng
+                    polymorphic query kém.</div>
+                <pre><span class="ann">@Entity</span>
+<span class="ann">@Inheritance</span>(strategy = InheritanceType.TABLE_PER_CLASS)
+<span class="kw">public abstract class</span> <span class="type">Notification</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">message</span>;
+    <span class="ann">@Column</span>(name = <span class="str">"sent_at"</span>)
+    <span class="kw">private</span> <span class="type">LocalDateTime</span> <span class="field">sentAt</span>;
+}
+
+<span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">EmailNotification</span> <span class="kw">extends</span> <span class="type">Notification</span> {
+
+    <span class="ann">@Column</span>(name = <span class="str">"email_address"</span>)
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">emailAddress</span>;
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">subject</span>;
+}
+
+<span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">SmsNotification</span> <span class="kw">extends</span> <span class="type">Notification</span> {
+
+    <span class="ann">@Column</span>(name = <span class="str">"phone_number"</span>)
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">phoneNumber</span>;
+}
+
+<span class="comment">/* DB: mỗi class 1 bảng riêng biệt (có cả cột của cha)
+
+email_notification
++----+---------+--------+--------------+---------+
+| id | message | sentAt | emailAddress | subject |
++----+---------+--------+--------------+---------+
+| 1  | Hello   | ...    | a@mail.com   | Hi      |
++----+---------+--------+--------------+---------+
+
+sms_notification
++----+---------+--------+-------------+
+| id | message | sentAt | phoneNumber |
++----+---------+--------+-------------+
+| 2  | OTP     | ...    | 0901234567  |
++----+---------+--------+-------------+
+
+Không có bảng "notification" chung!
+*/</span></pre>
+            </div>
+        </div>
+    </div>
+    </section>
+
+    <!-- Inheritance Strategy Comparison -->
+    <section id="inheritance-compare">
+        <h2>So Sánh Inheritance Strategy</h2>
+        <table class="annotation-table">
+            <thead>
+                <tr>
+                    <th>Strategy</th>
+                    <th>Cách lưu</th>
+                    <th>Ưu điểm</th>
+                    <th>Nhược điểm</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>SINGLE_TABLE</code></td>
+                    <td>1 bảng chung, cột discriminator</td>
+                    <td>Query nhanh, không cần JOIN</td>
+                    <td>Nhiều cột NULL, bảng phình to</td>
+                </tr>
+                <tr>
+                    <td><code>JOINED</code></td>
+                    <td>Mỗi class 1 bảng, JOIN khi query</td>
+                    <td>Chuẩn hóa tốt, không NULL thừa</td>
+                    <td>Query chậm hơn do JOIN</td>
+                </tr>
+                <tr>
+                    <td><code>TABLE_PER_CLASS</code></td>
+                    <td>Mỗi class 1 bảng riêng biệt</td>
+                    <td>Đơn giản, không JOIN</td>
+                    <td>Polymorphic query kém, trùng lặp cột</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- Annotation Quick Reference Table -->
+    <section id="annotation-table">
+        <h2>Bảng Nhớ Nhanh Annotation</h2>
+        <table class="annotation-table">
+            <thead>
+                <tr>
+                    <th>Annotation</th>
+                    <th>Dùng khi nào</th>
+                    <th>Thường đi kèm</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>@ManyToOne</code></td>
+                    <td>Nhiều bản ghi thuộc về một bản ghi</td>
+                    <td><code>@JoinColumn</code></td>
+                </tr>
+                <tr>
+                    <td><code>@OneToMany</code></td>
+                    <td>Một bản ghi có nhiều bản ghi</td>
+                    <td><code>mappedBy</code></td>
+                </tr>
+                <tr>
+                    <td><code>@OneToOne</code></td>
+                    <td>Một bản ghi gắn với một bản ghi</td>
+                    <td><code>@JoinColumn</code> hoặc <code>mappedBy</code></td>
+                </tr>
+                <tr>
+                    <td><code>@ManyToMany</code></td>
+                    <td>Nhiều bản ghi liên kết nhiều bản ghi</td>
+                    <td><code>@JoinTable</code> hoặc <code>mappedBy</code></td>
+                </tr>
+                <tr>
+                    <td><code>@ElementCollection</code></td>
+                    <td>Danh sách giá trị phụ, không phải entity</td>
+                    <td><code>@CollectionTable</code>, <code>@Column</code></td>
+                </tr>
+                <tr>
+                    <td><code>@Embeddable</code></td>
+                    <td>Object phụ không có ID riêng</td>
+                    <td>Dùng trong <code>@ElementCollection</code> hoặc <code>@Embedded</code></td>
+                </tr>
+                <tr>
+                    <td><code>@Embedded</code></td>
+                    <td>Nhúng object vào cùng bảng (1 object, không phải list)</td>
+                    <td><code>@Embeddable</code> class</td>
+                </tr>
+                <tr>
+                    <td><code>@MapsId</code></td>
+                    <td>Shared primary key trong quan hệ 1:1</td>
+                    <td><code>@OneToOne</code>, <code>@JoinColumn</code></td>
+                </tr>
+                <tr>
+                    <td><code>@Inheritance</code></td>
+                    <td>Kế thừa entity (SINGLE_TABLE / JOINED / TABLE_PER_CLASS)</td>
+                    <td><code>@DiscriminatorColumn</code>, <code>@DiscriminatorValue</code></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- Quick Memory Section -->
+    <section id="quick-memory">
+        <h2>Câu Nhớ Nhanh</h2>
+        <div class="quick-memory">
+            <pre><span class="comment">// Bên có khóa ngoại → BÊN CHÍNH</span>
+<span class="ann">@ManyToOne</span>
+<span class="ann">@JoinColumn</span>
+
+<span class="comment">// Bên nhìn ngược lại → BÊN PHỤ</span>
+<span class="ann">@OneToMany</span>(mappedBy = <span class="str">"..."</span>)
+
+<span class="comment">// Bên có bảng trung gian → BÊN CHÍNH</span>
+<span class="ann">@ManyToMany</span>
+<span class="ann">@JoinTable</span>
+
+<span class="comment">// Bên nhìn ngược lại bảng trung gian → BÊN PHỤ</span>
+<span class="ann">@ManyToMany</span>(mappedBy = <span class="str">"..."</span>)
+
+<span class="comment">// Danh sách dữ liệu phụ, không có entity → KHÔNG CÓ BÊN PHỤ</span>
+<span class="ann">@ElementCollection</span>
+<span class="ann">@CollectionTable</span>
+
+<span class="comment">// Nhúng 1 object vào cùng bảng (không tạo bảng riêng)</span>
+<span class="ann">@Embedded</span>
+
+<span class="comment">// Shared PK trong 1:1 → entity con dùng chung ID với entity cha</span>
+<span class="ann">@OneToOne</span>
+<span class="ann">@MapsId</span>
+
+<span class="comment">// Tự tham chiếu → cùng entity, @ManyToOne + @OneToMany</span>
+<span class="ann">@ManyToOne</span> <span class="comment">// parent</span>
+<span class="ann">@OneToMany</span>(mappedBy = <span class="str">"parent"</span>) <span class="comment">// children</span>
+
+<span class="comment">// Kế thừa → entity cha abstract + các entity con</span>
+<span class="ann">@Inheritance</span>(strategy = InheritanceType.SINGLE_TABLE)
+<span class="ann">@DiscriminatorColumn</span>
+<span class="ann">@DiscriminatorValue</span></pre>
+        </div>
+    </section>
+
+    <!-- Date/Time Type Mapping -->
+    <section id="type-mapping">
+        <h2>Mapping Kiểu Date/Time trong JPA</h2>
+
+        <div class="relationship-card">
+            <h3>
+                <span class="badge badge-teal">DATE</span>
+                Java 8+ Date/Time API → Database (JPA 2.2+)
+            </h3>
+            <div class="db-diagram">
+                <div class="db-diagram-label">TỰ ĐỘNG MAPPING — KHÔNG CẦN ANNOTATION THÊM (JPA 2.2+)</div>
+                <div class="db-table">
+                    <div class="db-table-name">Java Type</div>
+                    <div class="db-table-cols">
+                        <div><span class="db-col-name">LocalDate</span> <span class="db-col-type">chỉ ngày</span></div>
+                        <div><span class="db-col-name">LocalTime</span> <span class="db-col-type">chỉ giờ</span></div>
+                        <div><span class="db-col-name">LocalDateTime</span> <span class="db-col-type">ngày + giờ</span>
+                        </div>
+                        <div><span class="db-col-name">OffsetDateTime</span> <span class="db-col-type">ngày + giờ +
+                                timezone</span></div>
+                        <div><span class="db-col-name">Instant</span> <span class="db-col-type">timestamp UTC</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="db-connector">
+                    <div class="db-connector-label">→</div>
+                    <div class="db-connector-line"></div>
+                </div>
+                <div class="db-table">
+                    <div class="db-table-name">SQL Type</div>
+                    <div class="db-table-cols">
+                        <div><span class="db-col-name">DATE</span> <span class="db-col-type">2026-05-19</span></div>
+                        <div><span class="db-col-name">TIME</span> <span class="db-col-type">14:30:00</span></div>
+                        <div><span class="db-col-name">TIMESTAMP</span> <span class="db-col-type">2026-05-19
+                                14:30:00</span></div>
+                        <div><span class="db-col-name">TIMESTAMP WITH TZ</span> <span class="db-col-type">2026-05-19
+                                14:30:00+07</span></div>
+                        <div><span class="db-col-name">TIMESTAMP</span> <span class="db-col-type">2026-05-19
+                                07:30:00</span></div>
+                    </div>
+                </div>
+                <div class="db-diagram-footer">JPA 2.2+ (Hibernate 5+) tự động mapping — không cần @Temporal hay
+                    converter</div>
+            </div>
+            <div class="sides-grid">
+                <div class="side">
+                    <div class="side-header owner">&#9679; Java 8+ Date/Time (khuyên dùng)</div>
+                    <div class="side-label">Từ JPA 2.2 / Hibernate 5+, chỉ cần khai báo field — tự động mapping sang SQL
+                        type tương ứng</div>
+                    <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">Order</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="comment">// DATE — chỉ lưu ngày (2026-05-19)</span>
+    <span class="ann">@Column</span>(name = <span class="str">"order_date"</span>)
+    <span class="kw">private</span> <span class="type">LocalDate</span> <span class="field">orderDate</span>;
+
+    <span class="comment">// TIME — chỉ lưu giờ (14:30:00)</span>
+    <span class="ann">@Column</span>(name = <span class="str">"delivery_time"</span>)
+    <span class="kw">private</span> <span class="type">LocalTime</span> <span class="field">deliveryTime</span>;
+
+    <span class="comment">// TIMESTAMP — ngày + giờ (2026-05-19 14:30:00)</span>
+    <span class="ann">@Column</span>(name = <span class="str">"created_at"</span>)
+    <span class="kw">private</span> <span class="type">LocalDateTime</span> <span class="field">createdAt</span>;
+
+    <span class="comment">// TIMESTAMP WITH TIMEZONE</span>
+    <span class="ann">@Column</span>(name = <span class="str">"confirmed_at"</span>)
+    <span class="kw">private</span> <span class="type">OffsetDateTime</span> <span class="field">confirmedAt</span>;
+
+    <span class="comment">// TIMESTAMP UTC — thường dùng cho audit</span>
+    <span class="ann">@Column</span>(name = <span class="str">"last_modified"</span>)
+    <span class="kw">private</span> <span class="type">Instant</span> <span class="field">lastModified</span>;
+}</pre>
+                </div>
+                <div class="side">
+                    <div class="side-header inverse">&#9675; Legacy java.util.Date / Calendar (cũ)</div>
+                    <div class="side-label">Nếu dùng Date/Calendar cũ, BẮT BUỘC phải có @Temporal để chỉ định kiểu SQL
+                    </div>
+                    <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">LegacyOrder</span> {
+
+    <span class="ann">@Id</span>
+    <span class="ann">@GeneratedValue</span>
+    <span class="kw">private</span> <span class="type">Long</span> <span class="field">id</span>;
+
+    <span class="comment">// Chỉ lưu ngày</span>
+    <span class="ann">@Temporal</span>(TemporalType.DATE)
+    <span class="ann">@Column</span>(name = <span class="str">"order_date"</span>)
+    <span class="kw">private</span> <span class="type">Date</span> <span class="field">orderDate</span>;
+
+    <span class="comment">// Chỉ lưu giờ</span>
+    <span class="ann">@Temporal</span>(TemporalType.TIME)
+    <span class="ann">@Column</span>(name = <span class="str">"delivery_time"</span>)
+    <span class="kw">private</span> <span class="type">Date</span> <span class="field">deliveryTime</span>;
+
+    <span class="comment">// Lưu cả ngày + giờ</span>
+    <span class="ann">@Temporal</span>(TemporalType.TIMESTAMP)
+    <span class="ann">@Column</span>(name = <span class="str">"created_at"</span>)
+    <span class="kw">private</span> <span class="type">Date</span> <span class="field">createdAt</span>;
+
+    <span class="comment">// Calendar cũng tương tự</span>
+    <span class="ann">@Temporal</span>(TemporalType.TIMESTAMP)
+    <span class="ann">@Column</span>(name = <span class="str">"updated_at"</span>)
+    <span class="kw">private</span> <span class="type">Calendar</span> <span class="field">updatedAt</span>;
+}</pre>
+                </div>
+            </div>
+        </div>
+
+        <div class="relationship-card">
+            <h3>
+                <span class="badge badge-amber">ENUM</span>
+                Mapping Enum, Boolean, LOB
+            </h3>
+            <div class="sides-grid">
+                <div class="side">
+                    <div class="side-header owner">&#9679; Enum Mapping</div>
+                    <div class="side-label">@Enumerated — chọn lưu theo tên (STRING) hoặc thứ tự (ORDINAL)</div>
+                    <pre><span class="kw">public enum</span> <span class="type">OrderStatus</span> {
+    PENDING, CONFIRMED, SHIPPED, DELIVERED, CANCELLED
+}
+
+<span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">Order</span> {
+
+    <span class="comment">// Lưu dạng String: "CONFIRMED" (khuyên dùng)</span>
+    <span class="ann">@Enumerated</span>(EnumType.STRING)
+    <span class="kw">private</span> <span class="type">OrderStatus</span> <span class="field">status</span>;
+
+    <span class="comment">// Lưu dạng số: 0, 1, 2... (dễ lỗi khi thêm enum)</span>
+    <span class="ann">@Enumerated</span>(EnumType.ORDINAL)
+    <span class="kw">private</span> <span class="type">OrderStatus</span> <span class="field">statusOrdinal</span>;
+}</pre>
+                </div>
+                <div class="side">
+                    <div class="side-header inverse">&#9675; Boolean, LOB, Column</div>
+                    <div class="side-label">Các mapping phổ biến khác</div>
+                    <pre><span class="ann">@Entity</span>
+<span class="kw">public class</span> <span class="type">Product</span> {
+
+    <span class="comment">// Boolean → BIT hoặc BOOLEAN</span>
+    <span class="kw">private</span> <span class="type">boolean</span> <span class="field">active</span>;
+
+    <span class="comment">// Large Object — text dài</span>
+    <span class="ann">@Lob</span>
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">description</span>; <span class="comment">// → CLOB/TEXT</span>
+
+    <span class="comment">// Large Object — binary (ảnh, file)</span>
+    <span class="ann">@Lob</span>
+    <span class="kw">private</span> <span class="type">byte[]</span> <span class="field">image</span>; <span class="comment">// → BLOB</span>
+
+    <span class="comment">// Tùy chỉnh tên cột, kiểu, nullable</span>
+    <span class="ann">@Column</span>(
+        name = <span class="str">"product_name"</span>,
+        length = 200,
+        nullable = <span class="kw">false</span>,
+        unique = <span class="kw">true</span>
+    )
+    <span class="kw">private</span> <span class="type">String</span> <span class="field">name</span>;
+
+    <span class="comment">// BigDecimal → DECIMAL(precision, scale)</span>
+    <span class="ann">@Column</span>(precision = 10, scale = 2)
+    <span class="kw">private</span> <span class="type">BigDecimal</span> <span class="field">price</span>;
+}</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bảng tổng hợp mapping -->
+        <table class="annotation-table">
+            <thead>
+                <tr>
+                    <th>Java Type</th>
+                    <th>SQL Type</th>
+                    <th>Annotation cần thêm</th>
+                    <th>Ghi chú</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>LocalDate</code></td>
+                    <td><code>DATE</code></td>
+                    <td>Không cần</td>
+                    <td>Chỉ ngày (2026-05-19)</td>
+                </tr>
+                <tr>
+                    <td><code>LocalTime</code></td>
+                    <td><code>TIME</code></td>
+                    <td>Không cần</td>
+                    <td>Chỉ giờ (14:30:00)</td>
+                </tr>
+                <tr>
+                    <td><code>LocalDateTime</code></td>
+                    <td><code>TIMESTAMP</code></td>
+                    <td>Không cần</td>
+                    <td>Ngày + giờ, không timezone</td>
+                </tr>
+                <tr>
+                    <td><code>OffsetDateTime</code></td>
+                    <td><code>TIMESTAMP WITH TIMEZONE</code></td>
+                    <td>Không cần</td>
+                    <td>Có timezone offset</td>
+                </tr>
+                <tr>
+                    <td><code>ZonedDateTime</code></td>
+                    <td><code>TIMESTAMP WITH TIMEZONE</code></td>
+                    <td>Không cần</td>
+                    <td>Có timezone đầy đủ</td>
+                </tr>
+                <tr>
+                    <td><code>Instant</code></td>
+                    <td><code>TIMESTAMP</code></td>
+                    <td>Không cần</td>
+                    <td>UTC timestamp, dùng cho audit</td>
+                </tr>
+                <tr>
+                    <td><code>Duration</code></td>
+                    <td><code>BIGINT</code></td>
+                    <td>Không cần</td>
+                    <td>Lưu dạng nanoseconds</td>
+                </tr>
+                <tr>
+                    <td><code>java.util.Date</code></td>
+                    <td><code>DATE / TIME / TIMESTAMP</code></td>
+                    <td><code>@Temporal</code></td>
+                    <td>Legacy — bắt buộc @Temporal</td>
+                </tr>
+                <tr>
+                    <td><code>Calendar</code></td>
+                    <td><code>TIMESTAMP</code></td>
+                    <td><code>@Temporal</code></td>
+                    <td>Legacy — bắt buộc @Temporal</td>
+                </tr>
+                <tr>
+                    <td><code>String</code></td>
+                    <td><code>VARCHAR(255)</code></td>
+                    <td><code>@Column(length=...)</code></td>
+                    <td>Mặc định 255 ký tự</td>
+                </tr>
+                <tr>
+                    <td><code>int / Integer</code></td>
+                    <td><code>INTEGER</code></td>
+                    <td>Không cần</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td><code>long / Long</code></td>
+                    <td><code>BIGINT</code></td>
+                    <td>Không cần</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td><code>double / Double</code></td>
+                    <td><code>DOUBLE</code></td>
+                    <td>Không cần</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td><code>BigDecimal</code></td>
+                    <td><code>DECIMAL(p,s)</code></td>
+                    <td><code>@Column(precision, scale)</code></td>
+                    <td>Dùng cho tiền tệ</td>
+                </tr>
+                <tr>
+                    <td><code>boolean / Boolean</code></td>
+                    <td><code>BIT / BOOLEAN</code></td>
+                    <td>Không cần</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td><code>Enum</code></td>
+                    <td><code>VARCHAR / INTEGER</code></td>
+                    <td><code>@Enumerated</code></td>
+                    <td>STRING (khuyên) hoặc ORDINAL</td>
+                </tr>
+                <tr>
+                    <td><code>String (dài)</code></td>
+                    <td><code>CLOB / TEXT</code></td>
+                    <td><code>@Lob</code></td>
+                    <td>Text lớn hơn 255</td>
+                </tr>
+                <tr>
+                    <td><code>byte[]</code></td>
+                    <td><code>BLOB</code></td>
+                    <td><code>@Lob</code></td>
+                    <td>Binary data (ảnh, file)</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    </div>
+</body>
+
+</html>
